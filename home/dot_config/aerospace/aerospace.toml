@@ -108,7 +108,9 @@ automatically-unhide-macos-hidden-apps = false
     # Accordion lives on 'a', not the stock 'comma': ctrl-opt-cmd-shift-comma/period
     # are hardcoded macOS sysdiagnose keychords — the OS flashes the screen, dumps a
     # ~400MB archive to /var/tmp, and never delivers the event to apps.
-    cmd-ctrl-alt-shift-slash = 'layout tiles horizontal vertical'
+    # Tiles lives on 's', not the stock 'slash': hyper+slash is swallowed before it
+    # reaches AeroSpace (likely the macOS "Show Help menu" shortcut).
+    cmd-ctrl-alt-shift-s = 'layout tiles horizontal vertical'
     cmd-ctrl-alt-shift-a = 'layout accordion horizontal vertical'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#focus
