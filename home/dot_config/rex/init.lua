@@ -27,12 +27,6 @@ rex.bind("repeat/ctrl+h", "client.tab.previous")
 rex.bind("ctrl+b>ctrl+l", "client.tab.next")
 rex.bind("repeat/ctrl+l", "client.tab.next")
 
--- tmux prefix+N / P: move the current tab right / left.
-rex.bind("ctrl+b>shift+n", "client.tab.move.forward")
-rex.bind("repeat/shift+n", "client.tab.move.forward")
-rex.bind("ctrl+b>shift+p", "client.tab.move.backward")
-rex.bind("repeat/shift+p", "client.tab.move.backward")
-
 -- tmux `bind -n C-h/j/k/l`: move between panes without the prefix, but pass the key
 -- through when (n)vim runs in the pane so its own split navigation keeps working.
 -- Same rule as tmux's is_vim regex: ^g?(view|n?vim?)(diff)?$ on the program name.
