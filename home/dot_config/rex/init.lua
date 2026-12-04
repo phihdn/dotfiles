@@ -1,0 +1,64 @@
+-- Rex keybindings, mirroring tmux.conf (prefix = ctrl+b) so muscle memory carries over.
+-- Reload after editing: rex config reload
+
+-- tmux's `bind -r` lets a key repeat without pressing the prefix again. Rex has no
+-- per-binding repeat, so repeatable keys also live in this mode: ctrl+b r, then
+-- press them freely, enter/escape to leave.
+rex.mode("repeat", { exclusive = true })
+rex.bind("ctrl+b>r", "client.mode.enter", { name = "repeat" })
+rex.bind("repeat/enter", "client.mode.exit")
+rex.bind("repeat/escape", "client.mode.exit")
+
+-- Double the prefix to send a literal ctrl+b to the program (tmux send-prefix).
+rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
+
+-- tmux prefix+c: new tab (tmux window).
+rex.bind("ctrl+b>c", "client.tab.new")
+
+-- tmux prefix+h/j/k/l: pane focus (vim-style).
+for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  rex.bind("ctrl+b>" .. key, "pane.focus", { direction = direction })
+  rex.bind("repeat/" .. key, "pane.focus", { direction = direction })
+end
+
+-- tmux prefix+ctrl+h / ctrl+l: previous / next tab.
+rex.bind("ctrl+b>ctrl+h", "client.tab.previous")
+rex.bind("repeat/ctrl+h", "client.tab.previous")
+rex.bind("ctrl+b>ctrl+l", "client.tab.next")
+rex.bind("repeat/ctrl+l", "client.tab.next")
+
+-- tmux prefix+N / P: move the current tab right / left.
+rex.bind("ctrl+b>shift+n", "client.tab.move.forward")
+rex.bind("repeat/shift+n", "client.tab.move.forward")
+rex.bind("ctrl+b>shift+p", "client.tab.move.backward")
+rex.bind("repeat/shift+p", "client.tab.move.backward")
+
+-- tmux `bind -n C-h/j/k/l`: move between panes without the prefix, but pass the key
+-- through when (n)vim runs in the pane so its own split navigation keeps working.
+-- Same rule as tmux's is_vim regex: ^g?(view|n?vim?)(diff)?$ on the program name.
+local function is_vim(name)
+  name = (name or ""):match("[^/]*$"):gsub("^g", ""):gsub("diff$", "")
+  return name == "view" or name == "vi" or name == "vim" or name == "nvi" or name == "nvim"
+end
+
+local ctrl_key = { left = "ctrl+h", down = "ctrl+j", up = "ctrl+k", right = "ctrl+l" }
+
+rex.action{
+  name = "vim_aware_focus",
+  title = "Focus Pane (vim-aware)",
+  description = "Focus the neighbouring pane, or send the ctrl key on to vim when it is running.",
+  args = { direction = "string" },
+  run = function(ctx, args)
+    local proc = rex.block.call("com.superlogical.terminal", "process", {})
+    local fg = proc and proc.foreground or {}
+    if is_vim(fg.argv0) or is_vim(fg.name) then
+      rex.client.queue("pane.send_key", { key = ctrl_key[args.direction] })
+    else
+      rex.client.queue("pane.focus", { direction = args.direction })
+    end
+  end,
+}
+
+for direction, key in pairs(ctrl_key) do
+  rex.bind(key, "vim_aware_focus", { direction = direction })
+end
