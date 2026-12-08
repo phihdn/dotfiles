@@ -233,12 +233,19 @@ run = "move-node-to-workspace 1"
 if.app-id = 'com.github.wez.wezterm'
 run = "move-node-to-workspace 1"
 
+[[on-window-detected]]
+if.app-id = 'com.superlogical.rex'
+run = "move-node-to-workspace 1"
+
 # 2 for browser
 [[on-window-detected]]
 if.app-id = 'com.apple.Safari'
 run = "move-node-to-workspace 2"
 [[on-window-detected]]
 if.app-id = 'company.thebrowser.Browser'
+run = "move-node-to-workspace 2"
+[[on-window-detected]]
+if.app-id = 'company.thebrowser.dia'
 run = "move-node-to-workspace 2"
 
 # 3 for communication
