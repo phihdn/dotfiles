@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# sesh `[url] extra_filter`: print the hyperlink targets (OSC 8) in a Rex pane, one URL
+# per line. Terminal hyperlinks show text like "!3209" while the URL stays hidden, so
+# sesh's own text scan cannot see them. Rex's `--format=vt` capture keeps the escape
+# sequences, which carry the target.
+#
+# SESH_ORIGIN_SESSION and SESH_ORIGIN_BLOCK are set by the Rex floating-pane action
+# (rex/init.lua) to the pane the user was in. Outside Rex they are unset and this prints
+# nothing, so tmux is unaffected.
+# Stdin (sesh's plain-text capture) is ignored.
+
+[ -n "${SESH_ORIGIN_SESSION:-}" ] && [ -n "${SESH_ORIGIN_BLOCK:-}" ] || exit 0
+command -v rex >/dev/null 2>&1 || exit 0
+
+esc=$(printf '\033')
+bel=$(printf '\007')
+
+# OSC 8 is ESC ] 8 ; params ; URI ST, where ST is ESC \ or BEL. Keep the last 5000 lines
+# so a huge scrollback stays fast.
+rex capture -s "$SESH_ORIGIN_SESSION" -b "$SESH_ORIGIN_BLOCK" --format=vt --unwrap 2>/dev/null |
+  tail -n 5000 |
+  LC_ALL=C grep -ao "${esc}]8;[^;]*;[^${esc}${bel}]*" |
+  LC_ALL=C sed "s/^${esc}]8;[^;]*;//" |
+  grep -E '^https?://' |
+  awk '!seen[$0]++'
+exit 0

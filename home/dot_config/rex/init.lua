@@ -79,6 +79,8 @@ local function sesh_float(ctx, command, reads_pane)
       flavor = "com.superlogical.terminal.shell",
       label = "sesh",
       options = {
+        -- Lets ~/.local/bin/sesh-rex-links read the pane's hidden hyperlinks.
+        env = { SESH_ORIGIN_SESSION = ctx.session_id, SESH_ORIGIN_BLOCK = ctx.block_id },
         command = {
           "sh", "-c",
           'export PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:$PATH"; ' .. focus_after_capture .. command .. refocus,

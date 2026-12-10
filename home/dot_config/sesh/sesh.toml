@@ -9,6 +9,13 @@ import = [
 # No startup_command: sessions start as plain shells. Auto-launching nvim per
 # session piles up typescript-language-server/eslint node processes across
 # parallel worktree sessions — start nvim by hand only where you'll edit.
+# `history` adds scrollback lines to the visible screen for plain-text links.
+# `extra_filter` lists hidden terminal hyperlinks (e.g. the "!3209" MR cells in a table)
+# when run from the Rex floating pane; it prints nothing under tmux.
+[url]
+history = 2000
+extra_filter = "~/.local/bin/sesh-rex-links"
+
 [default_session]
 preview_command = "lsd --almost-all --icon=always --color=always {}"
 
