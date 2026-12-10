@@ -34,6 +34,55 @@ rex.bind("repeat/shift+n", "client.tab.move.forward")
 rex.bind("ctrl+b>shift+p", "client.tab.move.backward")
 rex.bind("repeat/shift+p", "client.tab.move.backward")
 
+-- tmux prefix+L / Cmd+L: jump back to the last session via `sesh last`. sesh only
+-- detects Rex when REX_BLOCK is set, and picks the app to switch from SESH_REX_CLIENT,
+-- so pass both from the action context. The PATH covers both Homebrew prefixes because
+-- the server may start with a minimal PATH.
+rex.action{
+  name = "sesh_last_session",
+  title = "Switch to Last Session (sesh)",
+  description = "Run `sesh last` to jump back to the previously shown session.",
+  run = function(ctx)
+    local r, err = rex.exec({
+      "sh", "-c",
+      'PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:$PATH" sesh last',
+    }, {
+      env = { REX_BLOCK = ctx.block_id or "", SESH_REX_CLIENT = ctx.client_id or "" },
+    })
+    if r == nil then error(err, 0) end
+    if not r.ok then error(r.stderr ~= "" and r.stderr or r.stdout, 0) end
+  end,
+}
+rex.bind("cmd+l", "sesh_last_session")
+
+-- tmux prefix+K / Cmd+K: sesh session picker. Rex has no popup, so run `sesh picker`
+-- in a floating layer. The layer closes by itself when the picker exits, after
+-- connecting to the chosen session or on escape.
+rex.action{
+  name = "sesh_picker",
+  title = "Open Session Picker (sesh)",
+  description = "Run `sesh picker` in a floating pane to switch or create sessions.",
+  run = function(ctx)
+    local _, err = rex.session.new_layer {
+      session_id = ctx.session_id,
+      bounds = { 0.1, 0.1, 0.8, 0.7 },
+      focus = true,
+      layout = rex.layout.block {
+        flavor = "com.superlogical.terminal.shell",
+        label = "sesh",
+        options = {
+          command = {
+            "sh", "-c",
+            'PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:$PATH" sesh picker --icons --hide-duplicates',
+          },
+        },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+  end,
+}
+rex.bind("cmd+k", "sesh_picker")
+
 -- tmux `bind -n C-h/j/k/l`: move between panes without the prefix, but pass the key
 -- through when (n)vim runs in the pane so its own split navigation keeps working.
 -- Same rule as tmux's is_vim regex: ^g?(view|n?vim?)(diff)?$ on the program name.
