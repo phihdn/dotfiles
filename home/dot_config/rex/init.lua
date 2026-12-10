@@ -57,19 +57,31 @@ rex.bind("cmd+l", "sesh_last_session")
 
 -- Rex has no popup, so sesh TUIs run in a floating layer. The layer closes by itself
 -- when the command exits (after a pick or on escape). sesh reads the session's tiled
--- pane, so `sesh url` still sees the pane underneath the floating one.
-local function sesh_float(ctx, command)
+-- pane, and the focused one when it is tiled; with a floating pane focused it falls back
+-- to the first tiled pane. So a command that reads the pane (`sesh url`) starts the layer
+-- unfocused, then focuses it once sesh has captured the pane. Closing the layer leaves
+-- focus on a neighbouring pane, so the command ends by focusing the pane the action
+-- started from.
+local function sesh_float(ctx, command, reads_pane)
+  local focus_after_capture = ""
+  if reads_pane then
+    focus_after_capture = '(sleep 0.8; rex focus "$REX_BLOCK" >/dev/null 2>&1) & '
+  end
+  local refocus = ""
+  if ctx.block_id then
+    refocus = '; rex focus -s "' .. ctx.session_id .. '" "' .. ctx.block_id .. '" >/dev/null 2>&1'
+  end
   local _, err = rex.session.new_layer {
     session_id = ctx.session_id,
     bounds = { 0.1, 0.1, 0.8, 0.7 },
-    focus = true,
+    focus = not reads_pane,
     layout = rex.layout.block {
       flavor = "com.superlogical.terminal.shell",
       label = "sesh",
       options = {
         command = {
           "sh", "-c",
-          'PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:$PATH" ' .. command,
+          'export PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:$PATH"; ' .. focus_after_capture .. command .. refocus,
         },
       },
     },
@@ -91,7 +103,7 @@ rex.action{
   name = "sesh_url",
   title = "Open Links from Pane (sesh)",
   description = "Run `sesh url` in a floating pane to open links found in the current pane.",
-  run = function(ctx) sesh_float(ctx, "sesh url") end,
+  run = function(ctx) sesh_float(ctx, "sesh url", true) end,
 }
 rex.bind("cmd+u", "sesh_url")
 
