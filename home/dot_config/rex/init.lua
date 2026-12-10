@@ -55,33 +55,45 @@ rex.action{
 }
 rex.bind("cmd+l", "sesh_last_session")
 
--- tmux prefix+K / Cmd+K: sesh session picker. Rex has no popup, so run `sesh picker`
--- in a floating layer. The layer closes by itself when the picker exits, after
--- connecting to the chosen session or on escape.
+-- Rex has no popup, so sesh TUIs run in a floating layer. The layer closes by itself
+-- when the command exits (after a pick or on escape). sesh reads the session's tiled
+-- pane, so `sesh url` still sees the pane underneath the floating one.
+local function sesh_float(ctx, command)
+  local _, err = rex.session.new_layer {
+    session_id = ctx.session_id,
+    bounds = { 0.1, 0.1, 0.8, 0.7 },
+    focus = true,
+    layout = rex.layout.block {
+      flavor = "com.superlogical.terminal.shell",
+      label = "sesh",
+      options = {
+        command = {
+          "sh", "-c",
+          'PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:$PATH" ' .. command,
+        },
+      },
+    },
+  }
+  if err ~= nil then error(err, 0) end
+end
+
+-- tmux prefix+K / Cmd+K: sesh session picker.
 rex.action{
   name = "sesh_picker",
   title = "Open Session Picker (sesh)",
   description = "Run `sesh picker` in a floating pane to switch or create sessions.",
-  run = function(ctx)
-    local _, err = rex.session.new_layer {
-      session_id = ctx.session_id,
-      bounds = { 0.1, 0.1, 0.8, 0.7 },
-      focus = true,
-      layout = rex.layout.block {
-        flavor = "com.superlogical.terminal.shell",
-        label = "sesh",
-        options = {
-          command = {
-            "sh", "-c",
-            'PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:$PATH" sesh picker --icons --hide-duplicates',
-          },
-        },
-      },
-    }
-    if err ~= nil then error(err, 0) end
-  end,
+  run = function(ctx) sesh_float(ctx, "sesh picker --icons --hide-duplicates") end,
 }
 rex.bind("cmd+k", "sesh_picker")
+
+-- Cmd+U: pick links from the current pane and open them in the browser.
+rex.action{
+  name = "sesh_url",
+  title = "Open Links from Pane (sesh)",
+  description = "Run `sesh url` in a floating pane to open links found in the current pane.",
+  run = function(ctx) sesh_float(ctx, "sesh url") end,
+}
+rex.bind("cmd+u", "sesh_url")
 
 -- tmux `bind -n C-h/j/k/l`: move between panes without the prefix, but pass the key
 -- through when (n)vim runs in the pane so its own split navigation keeps working.
