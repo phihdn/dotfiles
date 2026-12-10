@@ -15,6 +15,10 @@ rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
 -- tmux prefix+c: new tab (tmux window).
 rex.bind("ctrl+b>c", "client.tab.new")
 
+-- tmux prefix+[: copy mode (scroll back, search, select, yank). Rex's copy mode already
+-- uses tmux's vi keys inside: v / V / ctrl+v select, y yanks, / searches, esc or q exits.
+rex.bind("ctrl+b>[", "pane.copy_mode.enter")
+
 -- tmux prefix+h/j/k/l: pane focus (vim-style).
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
   rex.bind("ctrl+b>" .. key, "pane.focus", { direction = direction })
